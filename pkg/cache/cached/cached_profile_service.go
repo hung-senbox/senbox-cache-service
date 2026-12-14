@@ -45,8 +45,17 @@ type CachedProfileGateway interface {
 	GetBlockedParentCacheKey(ctx context.Context, parentID string) (map[string]interface{}, error)
 	GetBlockedChildCacheKey(ctx context.Context, childID string) (map[string]interface{}, error)
 
+	// Blocked cache maps contain only cached values keyed by ID.
+	GetBlockedUserCacheMap(ctx context.Context, userIDs []string) (map[string]map[string]interface{}, error)
+	GetBlockedStudentCacheMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error)
+	GetBlockedTeacherCacheMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error)
+	GetBlockedStaffCacheMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error)
+	GetBlockedParentCacheMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error)
+	GetBlockedChildCacheMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error)
+
 	// Get parent report languages
 	GetParentReportLanguages(ctx context.Context, parentID string) ([]map[string]interface{}, error)
+	GetParentReportLanguagesMap(ctx context.Context, parentIDs []string) (map[string][]map[string]interface{}, error)
 
 	// Get user service permission
 	GetUserServicePermission(ctx context.Context, userID string) ([]map[string]interface{}, error)
@@ -364,6 +373,57 @@ func (c *cachedProfileService) GetBlockedChildCacheKey(ctx context.Context, chil
 	return getCache(c.cache, ctx, keys.BlockedChildCacheKey(childID))
 }
 
+func (c *cachedProfileService) GetBlockedUserCacheMap(ctx context.Context, userIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, userIDs, c.GetBlockedUserCacheKey)
+}
+
+func (c *cachedProfileService) GetBlockedStudentCacheMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, studentIDs, c.GetBlockedStudentCacheKey)
+}
+
+func (c *cachedProfileService) GetBlockedTeacherCacheMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, teacherIDs, c.GetBlockedTeacherCacheKey)
+}
+
+func (c *cachedProfileService) GetBlockedStaffCacheMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, staffIDs, c.GetBlockedStaffCacheKey)
+}
+
+func (c *cachedProfileService) GetBlockedParentCacheMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, parentIDs, c.GetBlockedParentCacheKey)
+}
+
+func (c *cachedProfileService) GetBlockedChildCacheMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, childIDs, c.GetBlockedChildCacheKey)
+}
+
+func getProfileCacheMap[T map[string]interface{} | []map[string]interface{}](
+	ctx context.Context,
+	ids []string,
+	getCached func(context.Context, string) (T, error),
+) (map[string]T, error) {
+	valuesByID := make(map[string]T)
+	seen := make(map[string]struct{}, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		if _, found := seen[id]; found {
+			continue
+		}
+		seen[id] = struct{}{}
+
+		value, err := getCached(ctx, id)
+		if err != nil {
+			return nil, err
+		}
+		if len(value) > 0 {
+			valuesByID[id] = value
+		}
+	}
+	return valuesByID, nil
+}
+
 // ========================
 // === GET PARENT REPORT LANGUAGES ===
 // ========================
@@ -372,6 +432,11 @@ func (c *cachedProfileService) GetParentReportLanguages(ctx context.Context, par
 		return nil, nil
 	}
 	return getCache4ParentReportLanguages(c.cache, ctx, keys.ParentReportLanguagesCacheKey(parentID))
+}
+
+// GetParentReportLanguagesMap returns non-empty cached report languages keyed by parent ID.
+func (c *cachedProfileService) GetParentReportLanguagesMap(ctx context.Context, parentIDs []string) (map[string][]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, parentIDs, c.GetParentReportLanguages)
 }
 
 // ========================
