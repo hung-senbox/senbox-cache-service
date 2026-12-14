@@ -37,6 +37,13 @@ type CachedProfileGateway interface {
 	GetParentLanguageSetting(ctx context.Context, parentID string) (map[string]interface{}, error)
 	GetChildLanguageSetting(ctx context.Context, childID string) (map[string]interface{}, error)
 
+	// Language setting maps contain only cached values keyed by ID.
+	GetStudentLanguageSettingMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error)
+	GetTeacherLanguageSettingMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error)
+	GetStaffLanguageSettingMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error)
+	GetParentLanguageSettingMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error)
+	GetChildLanguageSettingMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error)
+
 	// Get blocked user cache key
 	GetBlockedUserCacheKey(ctx context.Context, userID string) (map[string]interface{}, error)
 	GetBlockedStudentCacheKey(ctx context.Context, studentID string) (map[string]interface{}, error)
@@ -325,6 +332,26 @@ func (c *cachedProfileService) GetChildLanguageSetting(ctx context.Context, chil
 		return nil, nil
 	}
 	return getCache(c.cache, ctx, keys.ChildLanguageSettingCacheKey(childID))
+}
+
+func (c *cachedProfileService) GetStudentLanguageSettingMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, studentIDs, c.GetStudentLanguageSetting)
+}
+
+func (c *cachedProfileService) GetTeacherLanguageSettingMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, teacherIDs, c.GetTeacherLanguageSetting)
+}
+
+func (c *cachedProfileService) GetStaffLanguageSettingMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, staffIDs, c.GetStaffLanguageSetting)
+}
+
+func (c *cachedProfileService) GetParentLanguageSettingMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, parentIDs, c.GetParentLanguageSetting)
+}
+
+func (c *cachedProfileService) GetChildLanguageSettingMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, childIDs, c.GetChildLanguageSetting)
 }
 
 // ========================
