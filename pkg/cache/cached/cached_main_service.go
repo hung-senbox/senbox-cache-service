@@ -14,6 +14,12 @@ type CachedMainGateway interface {
 	GetStaffCache(ctx context.Context, staffID string) (map[string]interface{}, error)
 	GetParentCache(ctx context.Context, parentID string) (map[string]interface{}, error)
 	GetChildCache(ctx context.Context, childID string) (map[string]interface{}, error)
+	GetUserCacheMap(ctx context.Context, userIDs []string) (map[string]map[string]interface{}, error)
+	GetStudentCacheMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error)
+	GetTeacherCacheMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error)
+	GetStaffCacheMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error)
+	GetParentCacheMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error)
+	GetChildCacheMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error)
 	GetTeacherByUserAndOrgCache(ctx context.Context, userID, orgID string) (map[string]interface{}, error)
 	GetStaffByUserAndOrgCache(ctx context.Context, userID, orgID string) (map[string]interface{}, error)
 	GetUserByTeacherCache(ctx context.Context, teacherID string) (map[string]interface{}, error)
@@ -41,8 +47,6 @@ type CachedMainGateway interface {
 type cachedMainService struct {
 	cache *cache.RedisCache
 }
-
-
 
 func NewCachedMainGateway(cache *cache.RedisCache) CachedMainGateway {
 	return &cachedMainService{
@@ -94,6 +98,30 @@ func (c *cachedMainService) GetChildCache(ctx context.Context, childID string) (
 		return nil, nil
 	}
 	return getCache(c.cache, ctx, keys.ChildCacheKey(childID))
+}
+
+func (c *cachedMainService) GetUserCacheMap(ctx context.Context, userIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, userIDs, c.GetUserCache)
+}
+
+func (c *cachedMainService) GetStudentCacheMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, studentIDs, c.GetStudentCache)
+}
+
+func (c *cachedMainService) GetTeacherCacheMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, teacherIDs, c.GetTeacherCache)
+}
+
+func (c *cachedMainService) GetStaffCacheMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, staffIDs, c.GetStaffCache)
+}
+
+func (c *cachedMainService) GetParentCacheMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, parentIDs, c.GetParentCache)
+}
+
+func (c *cachedMainService) GetChildCacheMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error) {
+	return getProfileCacheMap(ctx, childIDs, c.GetChildCache)
 }
 
 func (c *cachedMainService) GetTeacherByUserAndOrgCache(ctx context.Context, userID, orgID string) (map[string]interface{}, error) {
