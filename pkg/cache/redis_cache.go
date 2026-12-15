@@ -54,6 +54,34 @@ func (r *RedisCache) Get(ctx context.Context, key string, dest interface{}) erro
 	return json.Unmarshal([]byte(val), dest)
 }
 
+// GetStrings reads raw string values in one Redis pipeline and omits missing keys.
+func (r *RedisCache) GetStrings(ctx context.Context, keys []string) (map[string]string, error) {
+	values := make(map[string]string, len(keys))
+	if len(keys) == 0 {
+		return values, nil
+	}
+
+	pipe := r.client.Pipeline()
+	commands := make([]*goredis.StringCmd, 0, len(keys))
+	for _, key := range keys {
+		commands = append(commands, pipe.Get(ctx, key))
+	}
+	if _, err := pipe.Exec(ctx); err != nil && err != goredis.Nil {
+		return nil, err
+	}
+	for i, command := range commands {
+		value, err := command.Result()
+		if err == goredis.Nil {
+			continue
+		}
+		if err != nil {
+			return nil, err
+		}
+		values[keys[i]] = value
+	}
+	return values, nil
+}
+
 func (r *RedisCache) Eval(ctx context.Context, script string, keys []string, args ...interface{}) error {
 	return r.client.Eval(ctx, script, keys, args...).Err()
 }

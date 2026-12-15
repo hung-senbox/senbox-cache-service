@@ -2,6 +2,7 @@ package cached
 
 import (
 	"context"
+	"encoding/json"
 
 	"github.com/hung-senbox/senbox-cache-service/pkg/cache"
 	keys "github.com/hung-senbox/senbox-cache-service/pkg/cache/keys_cache"
@@ -101,27 +102,59 @@ func (c *cachedMainService) GetChildCache(ctx context.Context, childID string) (
 }
 
 func (c *cachedMainService) GetUserCacheMap(ctx context.Context, userIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, userIDs, c.GetUserCache)
+	return c.getCacheMap(ctx, userIDs, keys.UserCacheKey)
 }
 
 func (c *cachedMainService) GetStudentCacheMap(ctx context.Context, studentIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, studentIDs, c.GetStudentCache)
+	return c.getCacheMap(ctx, studentIDs, keys.StudentCacheKey)
 }
 
 func (c *cachedMainService) GetTeacherCacheMap(ctx context.Context, teacherIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, teacherIDs, c.GetTeacherCache)
+	return c.getCacheMap(ctx, teacherIDs, keys.TeacherCacheKey)
 }
 
 func (c *cachedMainService) GetStaffCacheMap(ctx context.Context, staffIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, staffIDs, c.GetStaffCache)
+	return c.getCacheMap(ctx, staffIDs, keys.StaffCacheKey)
 }
 
 func (c *cachedMainService) GetParentCacheMap(ctx context.Context, parentIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, parentIDs, c.GetParentCache)
+	return c.getCacheMap(ctx, parentIDs, keys.ParentCacheKey)
 }
 
 func (c *cachedMainService) GetChildCacheMap(ctx context.Context, childIDs []string) (map[string]map[string]interface{}, error) {
-	return getProfileCacheMap(ctx, childIDs, c.GetChildCache)
+	return c.getCacheMap(ctx, childIDs, keys.ChildCacheKey)
+}
+
+func (c *cachedMainService) getCacheMap(ctx context.Context, ids []string, cacheKey func(string) string) (map[string]map[string]interface{}, error) {
+	cacheKeys := make([]string, 0, len(ids))
+	idsByKey := make(map[string]string, len(ids))
+	for _, id := range ids {
+		if id == "" {
+			continue
+		}
+		key := cacheKey(id)
+		if _, exists := idsByKey[key]; exists {
+			continue
+		}
+		idsByKey[key] = id
+		cacheKeys = append(cacheKeys, key)
+	}
+
+	values, err := c.cache.GetStrings(ctx, cacheKeys)
+	if err != nil {
+		return nil, err
+	}
+	byID := make(map[string]map[string]interface{}, len(values))
+	for key, raw := range values {
+		var value map[string]interface{}
+		if err := json.Unmarshal([]byte(raw), &value); err != nil {
+			return nil, err
+		}
+		if len(value) != 0 {
+			byID[idsByKey[key]] = value
+		}
+	}
+	return byID, nil
 }
 
 func (c *cachedMainService) GetTeacherByUserAndOrgCache(ctx context.Context, userID, orgID string) (map[string]interface{}, error) {
