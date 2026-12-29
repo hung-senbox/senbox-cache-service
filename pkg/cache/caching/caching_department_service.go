@@ -11,8 +11,10 @@ import (
 type CachingDepartmentService interface {
 	SetHierarchyDepartmentCacheKey(ctx context.Context, organizationID string, hierarchyDepartments []*department.Department) error
 	SetCleanerDepartmentCacheKey(ctx context.Context, organizationID string, cleanerDepartments []*department.Department) error
+	SetLibraryDepartmentCacheKey(ctx context.Context, organizationID string, libraryDepartments []*department.Department) error
 	InvalidateHierarchyDepartmentCacheKey(ctx context.Context, organizationID string) error
 	InvalidateCleanerDepartmentCacheKey(ctx context.Context, organizationID string) error
+	InvalidateLibraryDepartmentCacheKey(ctx context.Context, organizationID string) error
 }
 
 type cachingDepartmentService struct {
@@ -56,6 +58,13 @@ func (s *cachingDepartmentService) SetCleanerDepartmentCacheKey(ctx context.Cont
 	return s.setByKey(ctx, keys.GetOrganizationCleanerDepartmentCacheKey(organizationID), cleanerDepartments)
 }
 
+func (s *cachingDepartmentService) SetLibraryDepartmentCacheKey(ctx context.Context, organizationID string, libraryDepartments []*department.Department) error {
+	if organizationID == "" || libraryDepartments == nil {
+		return nil
+	}
+	return s.setByKey(ctx, keys.GetOrganizationLibraryDepartmentCacheKey(organizationID), libraryDepartments)
+}
+
 // ========================
 // === INVALIDATE CACHE ===
 // ========================
@@ -72,4 +81,11 @@ func (s *cachingDepartmentService) InvalidateCleanerDepartmentCacheKey(ctx conte
 		return nil
 	}
 	return s.deleteByKey(ctx, keys.GetOrganizationCleanerDepartmentCacheKey(organizationID))
+}
+
+func (s *cachingDepartmentService) InvalidateLibraryDepartmentCacheKey(ctx context.Context, organizationID string) error {
+	if organizationID == "" {
+		return nil
+	}
+	return s.deleteByKey(ctx, keys.GetOrganizationLibraryDepartmentCacheKey(organizationID))
 }

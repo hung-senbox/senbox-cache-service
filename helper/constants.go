@@ -27,3 +27,4 @@ const (
 
 const HierarchyDepartmentPrefix string = "Hierarchy:"
 const CleanerDepartmentPrefix string = "Cleaner:"
+const LibraryDepartmentPrefix string = "Library:"

@@ -9,3 +9,7 @@ func GetOrganizationHierarchyDepartmentCacheKey(organizationID string) string {
 func GetOrganizationCleanerDepartmentCacheKey(organizationID string) string {
 	return string(helper.DepartmentPrefix) + string(helper.CleanerDepartmentPrefix) + organizationID
 }
+
+func GetOrganizationLibraryDepartmentCacheKey(organizationID string) string {
+	return string(helper.DepartmentPrefix) + string(helper.LibraryDepartmentPrefix) + organizationID
+}
